@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IntelliCart — AI Fashion</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --white:#ffffff;
+    --black:#030213;
+    --gray-50:#f9f9fb;
+    --gray-100:#f0f0f4;
+    --gray-200:#e2e2e8;
+    --gray-400:#9696a8;
+    --gray-600:#5a5a72;
+    --gray-900:#030213;
+    --accent:#030213;
+    --accent2:#6c47ff;
+    --green:#16a34a;
+    --red:#d4183d;
+    --amber:#d97706;
+    --radius-sm:8px;
+    --radius-md:12px;
+    --radius-lg:16px;
+    --radius-xl:24px;
+    --nav-h:64px;
+    --font:'Inter',system-ui,-apple-system,sans-serif;
+  }
+  html{font-size:16px;scroll-behavior:smooth}
+  body{font-family:var(--font);background:var(--white);color:var(--black);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+  /* LAYOUT */
+  .app{max-width:480px;margin:0 auto;position:relative;background:var(--white);min-height:100vh}
+  @media(min-width:768px){
+    body{background:#f5f5f7}
+    .app{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 48px rgba(0,0,0,.08)}
+  }
+  @media(min-width:1024px){
+    .app{max-width:420px}
+  }
+
+  /* SCREENS */
+  .screen{display:none;flex-direction:column;min-height:100vh;padding-bottom:calc(var(--nav-h) + 16px)}
+  .screen.active{display:flex}
+
+  /* HEADER */
+  .header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--gray-200);padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .header-logo{font-size:18px;font-weight:700;letter-spacing:-0.5px;flex:1}
+  .header-logo span{color:var(--accent2)}
+  .header-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gray-100);border:none;cursor:pointer;font-size:17px;color:var(--black);flex-shrink:0;transition:background .15s}
+  .header-icon:hover{background:var(--gray-200)}
+  .cart-badge{position:relative}
+  .cart-badge::after{content:'3';position:absolute;top:-3px;right:-3px;background:var(--accent2);color:#fff;font-size:9px;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+
+  /* BOTTOM NAV */
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:var(--nav-h);background:rgba(255,255,255,.97);backdrop-filter:blur(16px);border-top:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-around;z-index:200;padding:0 8px}
+  @media(min-width:1024px){.bottom-nav{max-width:420px}}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:8px 4px;color:var(--gray-400);transition:color .15s;font-size:10px;font-family:var(--font)}
+  .nav-item.active{color:var(--accent2)}
+  .nav-item svg{width:22px;height:22px}
+  .nav-item.active svg path,.nav-item.active svg circle,.nav-item.active svg rect{stroke:var(--accent2)}
+
+  /* SEARCH BAR */
+  .search-wrap{padding:12px 16px}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--gray-100);border-radius:var(--radius-xl);padding:10px 14px;border:1.5px solid transparent;transition:border-color .2s}
+  .search-box:focus-within{border-color:var(--accent2);background:var(--white)}
+  .search-box input{flex:1;border:none;background:transparent;font-size:14px;color:var(--black);outline:none;font-family:var(--font)}
+  .search-box input::placeholder{color:var(--gray-400)}
+  .search-icon{color:var(--gray-400);font-size:17px;flex-shrink:0}
+  .search-actions{display:flex;gap:6px;flex-shrink:0}
+  .search-btn{width:30px;height:30px;border-radius:50%;background:var(--white);border:1px solid var(--gray-200);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--gray-600);transition:all .15s}
+  .search-btn:hover{background:var(--gray-100);border-color:var(--gray-400)}
+
+  /* AI SEARCH OVERLAY */
+  .ai-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,.98);z-index:500;flex-direction:column;max-width:480px;margin:0 auto}
+  .ai-overlay.open{display:flex}
+  .ai-header{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--gray-200)}
+  .ai-back{width:36px;height:36px;border-radius:50%;border:none;background:var(--gray-100);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center}
+  .ai-title{font-size:16px;font-weight:600;flex:1}
+  .ai-body{flex:1;overflow-y:auto;padding:16px}
+  .ai-state{text-align:center;padding:48px 24px}
+  .ai-pulse{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#6c47ff22,#6c47ff44);border:2px solid var(--accent2);margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:28px;animation:pulse 1.5s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.8}}
+  .ai-state-text{font-size:15px;font-weight:500;color:var(--gray-600)}
+  .ai-suggestions{display:flex;flex-direction:column;gap:8px;margin-top:24px}
+  .ai-chip{background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-xl);padding:10px 14px;font-size:13px;color:var(--gray-600);cursor:pointer;text-align:left;font-family:var(--font);transition:all .15s}
+  .ai-chip:hover{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .ai-input-row{padding:16px;border-top:1px solid var(--gray-200);display:flex;gap:8px;align-items:center}
+  .ai-input{flex:1;border:1.5px solid var(--gray-200);border-radius:var(--radius-xl);padding:10px 14px;font-size:14px;outline:none;font-family:var(--font)}
+  .ai-input:focus{border-color:var(--accent2)}
+  .ai-send{width:40px;height:40px;border-radius:50%;background:var(--accent2);border:none;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ai-result-card{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:12px;margin-bottom:8px;font-size:13px;color:var(--gray-600);line-height:1.5}
+  .ai-result-card strong{color:var(--black);display:block;margin-bottom:4px;font-size:14px}
+
+  /* CATEGORIES */
+  .categories{padding:0 16px 4px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .categories::-webkit-scrollbar{display:none}
+  .cat-pill{flex-shrink:0;padding:8px 14px;border-radius:var(--radius-xl);border:1.5px solid var(--gray-200);background:var(--white);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s;font-family:var(--font);color:var(--gray-600)}
+  .cat-pill.active,.cat-pill:hover{background:var(--black);color:var(--white);border-color:var(--black)}
+
+  /* HERO */
+  .hero{margin:12px 16px;border-radius:var(--radius-xl);overflow:hidden;position:relative;height:200px;background:#f0ece6;display:flex;align-items:flex-end}
+  .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,#1a0533 0%,#2d1b69 100%)}
+  .hero-content{position:relative;z-index:2;padding:20px;width:100%}
+  .hero-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-xl);padding:4px 10px;font-size:11px;color:rgba(255,255,255,.9);margin-bottom:8px}
+  .hero-title{font-size:22px;font-weight:700;color:#fff;line-height:1.2;margin-bottom:8px;letter-spacing:-0.3px}
+  .hero-sub{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:14px}
+  .hero-cta{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--black);border:none;border-radius:var(--radius-xl);padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:transform .15s}
+  .hero-cta:hover{transform:scale(1.02)}
+  .hero-dots{display:flex;gap:4px;position:absolute;bottom:14px;right:16px;z-index:2}
+  .hero-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4)}
+  .hero-dot.active{background:#fff;width:16px;border-radius:3px}
+
+  /* SECTION */
+  .section{padding:20px 0 0}
+  .section-header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;margin-bottom:12px}
+  .section-title{font-size:17px;font-weight:700;letter-spacing:-0.3px}
+  .section-link{font-size:13px;color:var(--accent2);font-weight:500;cursor:pointer}
+  .section-sub{font-size:12px;color:var(--gray-400);margin-top:2px}
+
+  /* PRODUCT CARDS - HORIZONTAL SCROLL */
+  .products-row{display:flex;gap:12px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none}
+  .products-row::-webkit-scrollbar{display:none}
+
+  /* AI RECOMMENDATION CARDS */
+  .ai-rec-card{flex-shrink:0;width:160px;background:var(--white);border-radius:var(--radius-lg);border:1.5px solid var(--gray-200);overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s;position:relative}
+  .ai-rec-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .ai-rec-img{width:100%;height:180px;background:var(--gray-100);object-fit:cover;display:block}
+  .ai-rec-img-placeholder{width:100%;height:180px;display:flex;align-items:center;justify-content:center;font-size:48px}
+  .ai-rec-body{padding:10px}
+  .ai-match{display:inline-flex;align-items:center;gap:3px;background:#f0ebff;border-radius:var(--radius-sm);padding:3px 7px;font-size:10px;font-weight:600;color:#6c47ff;margin-bottom:6px}
+  .ai-match svg{width:10px;height:10px}
+  .ai-rec-name{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ai-rec-brand{font-size:11px;color:var(--gray-400);margin-bottom:6px}
+  .ai-rec-price{font-size:14px;font-weight:700}
+  .ai-rec-why{font-size:10px;color:var(--gray-400);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ai-flag{position:absolute;top:8px;left:8px;background:var(--accent2);color:#fff;font-size:9px;font-weight:700;padding:3px 7px;border-radius:var(--radius-sm)}
+  .wishlist-btn{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.9);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:transform .2s}
+  .wishlist-btn:hover{transform:scale(1.2)}
+  .wishlist-btn.active{color:var(--red)}
+
+  /* REGULAR PRODUCT CARDS */
+  .product-card{flex-shrink:0;width:148px;background:var(--white);border-radius:var(--radius-lg);border:1px solid var(--gray-200);overflow:hidden;cursor:pointer;transition:transform .2s}
+  .product-card:hover{transform:translateY(-2px)}
+  .product-card-img{width:100%;height:160px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:44px;position:relative}
+  .product-card-body{padding:8px 10px 10px}
+  .product-card-name{font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .product-card-brand{font-size:11px;color:var(--gray-400);margin-bottom:4px}
+  .product-card-price{font-size:13px;font-weight:700}
+  .product-card-og{font-size:11px;color:var(--gray-400);text-decoration:line-through;margin-left:4px}
+  .product-discount{font-size:10px;color:var(--green);font-weight:600}
+  .rating-row{display:flex;align-items:center;gap:3px;margin-top:3px}
+  .rating-stars{font-size:10px;color:#f59e0b}
+  .rating-count{font-size:10px;color:var(--gray-400)}
+  .return-risk{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:600;padding:2px 5px;border-radius:4px;margin-top:4px}
+  .return-risk.low{background:#dcfce7;color:#16a34a}
+  .return-risk.medium{background:#fef3c7;color:#d97706}
+
+  /* COLLECTIONS GRID */
+  .collections-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+  .collection-card{border-radius:var(--radius-lg);overflow:hidden;position:relative;height:130px;cursor:pointer;transition:transform .2s}
+  .collection-card:hover{transform:scale(1.01)}
+  .collection-card:first-child{grid-column:1/-1;height:150px}
+  .collection-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px}
+  .collection-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6) 0%,transparent 60%)}
+  .collection-label{position:absolute;bottom:12px;left:14px;color:#fff}
+  .collection-label-title{font-size:15px;font-weight:700}
+  .collection-label-sub{font-size:11px;opacity:.8}
+
+  /* PRODUCT DETAIL */
+  .product-detail{flex-direction:column}
+  .pd-gallery{position:relative;height:340px;background:var(--gray-100);overflow:hidden}
+  .pd-gallery-img{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:100px}
+  .pd-gallery-thumbs{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+  .pd-thumb{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.2);cursor:pointer}
+  .pd-thumb.active{background:var(--black);width:20px;border-radius:4px}
+  .pd-back{position:absolute;top:14px;left:14px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;z-index:2}
+  .pd-share{position:absolute;top:14px;right:54px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .pd-wish{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+  .pd-wish.active{color:var(--red)}
+  .pd-content{padding:16px;flex:1;overflow-y:auto}
+  .pd-brand{font-size:12px;font-weight:600;color:var(--accent2);text-transform:uppercase;letter-spacing:.8px}
+  .pd-name{font-size:20px;font-weight:700;line-height:1.2;margin:4px 0 8px;letter-spacing:-0.3px}
+  .pd-price-row{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+  .pd-price{font-size:22px;font-weight:700}
+  .pd-og-price{font-size:14px;color:var(--gray-400);text-decoration:line-through}
+  .pd-discount{font-size:13px;color:var(--green);font-weight:600}
+  .pd-rating-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--gray-200)}
+  .pd-stars{color:#f59e0b;font-size:13px}
+  .pd-rating-num{font-size:13px;font-weight:600}
+  .pd-reviews{font-size:12px;color:var(--gray-400)}
+  .pd-tag{background:var(--gray-100);border-radius:var(--radius-sm);padding:3px 8px;font-size:11px;color:var(--gray-600)}
+
+  /* AI WIDGETS ON PDP */
+  .ai-widget{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px}
+  .ai-widget-header{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+  .ai-widget-icon{width:24px;height:24px;border-radius:6px;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;flex-shrink:0}
+  .ai-widget-title{font-size:13px;font-weight:600}
+  .ai-widget-sub{font-size:11px;color:var(--gray-400);margin-left:auto}
+  .size-grid{display:flex;gap:8px;flex-wrap:wrap}
+  .size-btn{width:44px;height:44px;border-radius:var(--radius-md);border:1.5px solid var(--gray-200);background:var(--white);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .15s;display:flex;align-items:center;justify-content:center}
+  .size-btn:hover,.size-btn.active{border-color:var(--black);background:var(--black);color:#fff}
+  .size-btn.recommended{border-color:var(--accent2);color:var(--accent2)}
+  .size-btn.recommended.active{background:var(--accent2);color:#fff}
+  .size-btn.oos{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+  .size-rec-label{font-size:11px;color:var(--accent2);font-weight:600;margin-top:6px}
+  .match-bar{height:6px;background:var(--gray-200);border-radius:3px;overflow:hidden;margin:4px 0 2px}
+  .match-bar-fill{height:100%;background:var(--accent2);border-radius:3px;transition:width .6s ease}
+  .match-label{display:flex;justify-content:space-between;font-size:11px;color:var(--gray-400)}
+  .review-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .review-icon{font-size:13px}
+  .review-text{font-size:12px;color:var(--gray-600)}
+  .review-neg{color:var(--gray-400)}
+
+  /* COLORS */
+  .color-row{display:flex;gap:8px;margin-top:6px}
+  .color-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color .15s}
+  .color-swatch.active{border-color:var(--black)}
+
+  /* ADD TO CART */
+  .pd-footer{position:sticky;bottom:var(--nav-h);background:rgba(255,255,255,.97);border-top:1px solid var(--gray-200);padding:12px 16px;display:flex;gap:10px;align-items:center;backdrop-filter:blur(12px)}
+  .wishlist-circle{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--gray-200);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;transition:all .15s}
+  .wishlist-circle.active{border-color:var(--red);color:var(--red)}
+  .add-cart-btn{flex:1;height:44px;background:var(--black);color:#fff;border:none;border-radius:var(--radius-xl);font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s}
+  .add-cart-btn:hover{transform:scale(1.01)}
+  .add-cart-btn.adding{background:var(--accent2)}
+  .try-on-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--accent2);background:#f0ebff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;transition:all .15s}
+  .try-on-btn:hover{background:var(--accent2);color:#fff}
+
+  /* TRY ON SCREEN */
+  .tryon-area{background:var(--gray-100);border-radius:var(--radius-xl);margin:16px;overflow:hidden;position:relative;height:380px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;border:2px dashed var(--gray-200);cursor:pointer;transition:border-color .2s}
+  .tryon-area.has-img{border-style:solid;border-color:var(--gray-200)}
+  .tryon-area:hover{border-color:var(--accent2)}
+  .tryon-placeholder{text-align:center;color:var(--gray-400)}
+  .tryon-placeholder-icon{font-size:48px;margin-bottom:12px}
+  .tryon-placeholder-text{font-size:14px;font-weight:500;margin-bottom:4px;color:var(--gray-600)}
+  .tryon-placeholder-sub{font-size:12px}
+  .tryon-controls{display:flex;gap:10px;padding:0 16px;margin-bottom:12px}
+  .tryon-ctrl{flex:1;height:44px;border-radius:var(--radius-xl);border:1.5px solid var(--gray-200);background:var(--white);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--gray-600);transition:all .15s}
+  .tryon-ctrl:hover,.tryon-ctrl.active{border-color:var(--accent2);color:var(--accent2);background:#f0ebff}
+  .tryon-item-grid{display:flex;gap:10px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none}
+  .tryon-item-grid::-webkit-scrollbar{display:none}
+  .tryon-item{flex-shrink:0;width:64px;height:64px;border-radius:var(--radius-md);border:2px solid var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:all .15s;background:var(--gray-100)}
+  .tryon-item.active{border-color:var(--accent2);background:#f0ebff}
+  .tryon-progress{display:flex;align-items:center;gap:8px;background:#f0ebff;border-radius:var(--radius-md);padding:10px 14px;margin:12px 16px;font-size:12px;color:var(--accent2);font-weight:500}
+  .tryon-progress-bar{flex:1;height:4px;background:var(--gray-200);border-radius:2px;overflow:hidden}
+  .tryon-progress-fill{height:100%;background:var(--accent2);border-radius:2px;animation:fillprogress 2s ease forwards}
+  @keyframes fillprogress{from{width:0}to{width:85%}}
+
+  /* CART SCREEN */
+  .cart-item{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--gray-200)}
+  .cart-item-img{width:72px;height:80px;border-radius:var(--radius-md);background:var(--gray-100);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:32px}
+  .cart-item-body{flex:1;min-width:0}
+  .cart-item-brand{font-size:10px;font-weight:600;color:var(--accent2);text-transform:uppercase;letter-spacing:.6px}
+  .cart-item-name{font-size:13px;font-weight:600;margin:2px 0 4px;line-height:1.3}
+  .cart-item-meta{font-size:11px;color:var(--gray-400);margin-bottom:8px}
+  .qty-row{display:flex;align-items:center;gap:8px}
+  .qty-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--gray-200);background:var(--white);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+  .qty-btn:hover{background:var(--gray-100)}
+  .qty-val{font-size:14px;font-weight:600;min-width:16px;text-align:center}
+  .cart-item-price{font-size:15px;font-weight:700;text-align:right}
+  .cart-item-del{font-size:12px;color:var(--gray-400);cursor:pointer;display:block;margin-top:4px;text-align:right}
+  .cart-summary{padding:16px}
+  .cart-conf{background:#f0ebff;border-radius:var(--radius-lg);padding:14px;margin-bottom:14px}
+  .cart-conf-title{font-size:13px;font-weight:600;color:var(--accent2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .conf-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .conf-label{font-size:12px;color:var(--gray-600)}
+  .conf-pill{border-radius:var(--radius-sm);padding:2px 7px;font-size:11px;font-weight:600}
+  .conf-pill.high{background:#dcfce7;color:#16a34a}
+  .conf-pill.low-risk{background:#dcfce7;color:#16a34a}
+  .summary-row{display:flex;justify-content:space-between;font-size:13px;color:var(--gray-600);margin-bottom:8px}
+  .summary-row.total{font-size:16px;font-weight:700;color:var(--black);margin-top:10px;padding-top:10px;border-top:1px solid var(--gray-200)}
+  .checkout-btn{width:100%;height:50px;background:var(--black);color:#fff;border:none;border-radius:var(--radius-xl);font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font);margin-top:14px;transition:transform .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .checkout-btn:hover{transform:scale(1.01)}
+
+  /* PROFILE */
+  .profile-header{padding:24px 16px 16px;text-align:center;border-bottom:1px solid var(--gray-200)}
+  .profile-avatar{width:72px;height:72px;border-radius:50%;background:var(--accent2);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;font-weight:700}
+  .profile-name{font-size:18px;font-weight:700}
+  .profile-sub{font-size:13px;color:var(--gray-400);margin-top:2px}
+  .ai-style-score{background:#f0ebff;border-radius:var(--radius-lg);padding:14px 16px;margin:16px;display:flex;align-items:center;gap:14px}
+  .style-ring{width:60px;height:60px;border-radius:50%;border:3px solid var(--accent2);display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0}
+  .style-ring-num{font-size:18px;font-weight:700;color:var(--accent2);line-height:1}
+  .style-ring-label{font-size:8px;color:var(--accent2);font-weight:600;text-transform:uppercase}
+  .style-info-title{font-size:14px;font-weight:600;margin-bottom:4px}
+  .style-info-sub{font-size:12px;color:var(--gray-400);line-height:1.4}
+  .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;margin-bottom:16px}
+  .profile-stat{background:var(--gray-50);border-radius:var(--radius-lg);padding:14px;text-align:center;border:1px solid var(--gray-200)}
+  .profile-stat-num{font-size:22px;font-weight:700}
+  .profile-stat-label{font-size:11px;color:var(--gray-400);margin-top:2px}
+  .profile-menu-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--gray-200);cursor:pointer;transition:background .15s}
+  .profile-menu-item:hover{background:var(--gray-50)}
+  .profile-menu-icon{width:36px;height:36px;border-radius:var(--radius-md);background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+  .profile-menu-title{font-size:14px;font-weight:500;flex:1}
+  .profile-menu-arrow{font-size:16px;color:var(--gray-400)}
+
+  /* WISHLIST */
+  .wishlist-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+  .wishlist-card{border-radius:var(--radius-lg);border:1px solid var(--gray-200);overflow:hidden;cursor:pointer;transition:transform .2s}
+  .wishlist-card:hover{transform:scale(1.01)}
+  .wishlist-card-img{height:160px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:48px;position:relative}
+  .wishlist-card-body{padding:10px}
+  .wishlist-card-name{font-size:12px;font-weight:600;line-height:1.3;margin-bottom:2px}
+  .wishlist-card-brand{font-size:10px;color:var(--gray-400);margin-bottom:4px}
+  .wishlist-card-price{font-size:13px;font-weight:700}
+
+  /* OUTFIT BUILDER */
+  .outfit-builder{background:var(--gray-50);border-radius:var(--radius-xl);margin:16px;padding:16px;border:1px solid var(--gray-200)}
+  .outfit-title{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+  .outfit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .outfit-piece{background:var(--white);border-radius:var(--radius-md);border:1px solid var(--gray-200);padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:border-color .15s}
+  .outfit-piece:hover{border-color:var(--accent2)}
+  .outfit-piece-icon{font-size:32px}
+  .outfit-piece-label{font-size:10px;color:var(--gray-400);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+  .outfit-piece-name{font-size:11px;font-weight:600;text-align:center;line-height:1.3}
+  .outfit-piece-price{font-size:11px;color:var(--accent2);font-weight:700}
+
+  /* STYLIST CHAT */
+  .chat-wrap{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+  .chat-msg{max-width:80%;padding:10px 13px;border-radius:var(--radius-lg);font-size:13px;line-height:1.5}
+  .chat-msg.ai{background:var(--gray-100);border-radius:4px var(--radius-lg) var(--radius-lg) var(--radius-lg);color:var(--black)}
+  .chat-msg.user{background:var(--accent2);color:#fff;align-self:flex-end;border-radius:var(--radius-lg) 4px var(--radius-lg) var(--radius-lg)}
+  .chat-ai-header{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .chat-ai-dot{width:20px;height:20px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;flex-shrink:0}
+  .chat-ai-name{font-size:11px;font-weight:600;color:var(--accent2)}
+  .chat-input-row{padding:12px 16px;border-top:1px solid var(--gray-200);display:flex;gap:8px;align-items:center}
+  .chat-input{flex:1;border:1.5px solid var(--gray-200);border-radius:var(--radius-xl);padding:10px 14px;font-size:14px;outline:none;font-family:var(--font)}
+  .chat-input:focus{border-color:var(--accent2)}
+  .chat-send{width:40px;height:40px;border-radius:50%;background:var(--accent2);border:none;cursor:pointer;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .chat-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 0;scrollbar-width:none}
+  .chat-quick::-webkit-scrollbar{display:none}
+  .chat-quick-pill{flex-shrink:0;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-xl);padding:6px 12px;font-size:12px;cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+  .chat-quick-pill:hover{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .chat-typing{display:flex;gap:3px;align-items:center;padding:4px 0}
+  .chat-typing span{width:6px;height:6px;border-radius:50%;background:var(--gray-400);animation:typing .8s ease infinite}
+  .chat-typing span:nth-child(2){animation-delay:.15s}
+  .chat-typing span:nth-child(3){animation-delay:.3s}
+  @keyframes typing{0%,80%,100%{transform:scale(.8);opacity:.4}40%{transform:scale(1.1);opacity:1}}
+
+  /* TREND SCREEN */
+  .trend-chip-row{display:flex;gap:8px;overflow-x:auto;padding:0 16px;scrollbar-width:none;margin-bottom:4px}
+  .trend-chip-row::-webkit-scrollbar{display:none}
+  .trend-chip{flex-shrink:0;padding:7px 12px;border-radius:var(--radius-xl);background:var(--gray-100);font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid var(--gray-200);font-family:var(--font);transition:all .15s}
+  .trend-chip:hover,.trend-chip.active{background:var(--black);color:#fff;border-color:var(--black)}
+  .trend-rank{width:24px;height:24px;border-radius:6px;background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gray-600);flex-shrink:0}
+  .trend-rank.top{background:#fef3c7;color:#d97706}
+  .trend-item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--gray-200);align-items:center;cursor:pointer;transition:background .15s}
+  .trend-item:hover{background:var(--gray-50)}
+  .trend-item-img{width:48px;height:56px;border-radius:var(--radius-md);background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+  .trend-item-body{flex:1}
+  .trend-item-name{font-size:13px;font-weight:600;margin-bottom:2px}
+  .trend-item-meta{font-size:11px;color:var(--gray-400)}
+  .trend-arrow{font-size:11px;font-weight:600}
+  .trend-arrow.up{color:var(--green)}
+  .trend-arrow.down{color:var(--red)}
+
+  /* NOTIFICATION DOT */
+  .notif-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);border:2px solid #fff;position:absolute;top:0;right:0}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:calc(var(--nav-h) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--black);color:#fff;padding:10px 18px;border-radius:var(--radius-xl);font-size:13px;font-weight:500;z-index:999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* MISC */
+  .divider{height:8px;background:var(--gray-100);margin:16px 0}
+  .empty-state{text-align:center;padding:48px 24px;color:var(--gray-400)}
+  .empty-icon{font-size:48px;margin-bottom:12px}
+  .empty-text{font-size:15px;font-weight:500;color:var(--gray-600)}
+  .empty-sub{font-size:13px;margin-top:6px}
+  .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .badge{display:inline-flex;align-items:center;gap:3px;border-radius:var(--radius-sm);padding:3px 8px;font-size:11px;font-weight:600}
+  .badge-purple{background:#f0ebff;color:var(--accent2)}
+  .badge-green{background:#dcfce7;color:#16a34a}
+  .badge-amber{background:#fef3c7;color:#d97706}
+  .badge-red{background:#fee2e2;color:#dc2626}
+  .badge-gray{background:var(--gray-100);color:var(--gray-600)}
+  .pd-section-title{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .pd-section-title .ai-badge{background:#f0ebff;color:var(--accent2);font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" onclick="showScreen('home',this)" aria-label="Home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+    Home
+  </button>
+  <button class="nav-item" onclick="showScreen('explore',this)" aria-label="Explore">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    Explore
+  </button>
+  <button class="nav-item" onclick="showScreen('tryon',this)" aria-label="Try On">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 8v4l3 3"/></svg>
+    Try-On
+  </button>
+  <button class="nav-item cart-badge" onclick="showScreen('cart',this)" aria-label="Cart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    Cart
+  </button>
+  <button class="nav-item" onclick="showScreen('profile',this)" aria-label="Profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Profile
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- AI SEARCH OVERLAY -->
+<div class="ai-overlay" id="aiOverlay">
+  <div class="ai-header">
+    <button class="ai-back" onclick="closeAISearch()">←</button>
+    <span class="ai-title">AI Search</span>
+    <span class="badge badge-purple">✦ Powered by AI</span>
+  </div>
+  <div class="ai-body" id="aiBody">
+    <div class="ai-state" id="aiState">
+      <div class="ai-pulse">✦</div>
+      <div class="ai-state-text" id="aiStateText">What are you looking for?</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-top:6px">Try voice, image, or type anything naturally</div>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px">Try asking</div>
+    <div class="ai-suggestions">
+      <button class="ai-chip" onclick="runAISearch(this.textContent)">🎓 College outfits under ₹3000</button>
+      <button class="ai-chip" onclick="runAISearch(this.textContent)">💒 Wedding guest outfits</button>
+      <button class="ai-chip" onclick="runAISearch(this.textContent)">🏋️ Gym wear for summer</button>
+      <button class="ai-chip" onclick="runAISearch(this.textContent)">✈️ Travel capsule wardrobe</button>
+      <button class="ai-chip" onclick="runAISearch(this.textContent)">💼 Business casual for women</button>
+    </div>
+    <div id="aiResults"></div>
+  </div>
+  <div class="ai-input-row">
+    <button style="width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gray-200);background:var(--white);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center" onclick="startVoice()">🎤</button>
+    <input class="ai-input" id="aiInput" placeholder="Search anything…" onkeydown="if(event.key==='Enter')runAISearch(this.value)">
+    <button class="ai-send" onclick="runAISearch(document.getElementById('aiInput').value)">→</button>
+  </div>
+</div>
+
+<!-- ═══════════════ HOME SCREEN ═══════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="header">
+    <div class="header-logo">Intelli<span>Cart</span></div>
+    <button class="header-icon" onclick="openAISearch()" aria-label="AI Search">✦</button>
+    <button class="header-icon" aria-label="Notifications" style="position:relative">
+      🔔
+      <span class="notif-dot"></span>
+    </button>
+    <button class="header-icon cart-badge" onclick="showScreen('cart',document.querySelector('[onclick*=cart]'))" aria-label="Cart">🛍️</button>
+  </div>
+
+  <div style="overflow-y:auto;flex:1">
+    <!-- SMART SEARCH -->
+    <div class="search-wrap">
+      <div class="search-box" onclick="openAISearch()" style="cursor:pointer">
+        <span class="search-icon">🔍</span>
+        <input readonly placeholder="Search clothes, brands, styles…" style="cursor:pointer">
+        <div class="search-actions">
+          <button class="search-btn" title="Voice search">🎤</button>
+          <button class="search-btn" title="Image search">📷</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="categories">
+      <button class="cat-pill active" onclick="setCat(this)">All</button>
+      <button class="cat-pill" onclick="setCat(this)">Men</button>
+      <button class="cat-pill" onclick="setCat(this)">Women</button>
+      <button class="cat-pill" onclick="setCat(this)">Footwear</button>
+      <button class="cat-pill" onclick="setCat(this)">Accessories</button>
+      <button class="cat-pill" onclick="setCat(this)">Ethnic</button>
+      <button class="cat-pill" onclick="setCat(this)">Sports</button>
+    </div>
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-bg"></div>
+      <div style="position:absolute;top:20px;right:0;font-size:80px;opacity:.3;transform:rotate(-15deg)">👗</div>
+      <div style="position:absolute;top:0;right:60px;font-size:60px;opacity:.2;transform:rotate(10deg)">👟</div>
+      <div class="hero-content">
+        <div class="hero-badge">✦ AI Picks for You</div>
+        <div class="hero-title">Summer Essentials<br>Are Here</div>
+        <div class="hero-sub">Curated by AI · 847 new styles</div>
+        <button class="hero-cta" onclick="openAISearch()">Shop Now →</button>
+      </div>
+      <div class="hero-dots">
+        <div class="hero-dot active"></div>
+        <div class="hero-dot"></div>
+        <div class="hero-dot"></div>
+      </div>
+    </div>
+
+    <!-- AI RECOMMENDATIONS -->
+    <div class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">✦ AI Picks for You</div>
+          <div class="section-sub">Based on your style profile</div>
+        </div>
+        <span class="section-link" onclick="showScreen('explore',document.querySelectorAll('.nav-item')[1])">See all</span>
+      </div>
+      <div class="products-row">
+        <div class="ai-rec-card" onclick="openProduct(0)">
+          <div class="ai-flag">AI Pick</div>
+          <button class="wishlist-btn" onclick="toggleWishlist(event,this)">🤍</button>
+          <div class="ai-rec-img-placeholder">👗</div>
+          <div class="ai-rec-body">
+            <div class="ai-match">✦ 94% match</div>
+            <div class="ai-rec-name">Floral Wrap Dress</div>
+            <div class="ai-rec-brand">Zara · Women</div>
+            <div class="ai-rec-price">₹2,499</div>
+            <div class="ai-rec-why">Matches your floral preference & summer wishlist</div>
+            <div style="margin-top:6px"><span class="return-risk low">✓ Low Return Risk</span></div>
+          </div>
+        </div>
+        <div class="ai-rec-card" onclick="openProduct(1)">
+          <div class="ai-flag">Trending</div>
+          <button class="wishlist-btn" onclick="toggleWishlist(event,this)">🤍</button>
+          <div class="ai-rec-img-placeholder">👟</div>
+          <div class="ai-rec-body">
+            <div class="ai-match">✦ 91% match</div>
+            <div class="ai-rec-name">Air Zoom Pegasus</div>
+            <div class="ai-rec-brand">Nike · Footwear</div>
+            <div class="ai-rec-price">₹8,999</div>
+            <div class="ai-rec-why">Popular with users like you · Great for daily runs</div>
+            <div style="margin-top:6px"><span class="return-risk low">✓ Low Return Risk</span></div>
+          </div>
+        </div>
+        <div class="ai-rec-card" onclick="openProduct(2)">
+          <div class="ai-flag">New In</div>
+          <button class="wishlist-btn" onclick="toggleWishlist(event,this)">🤍</button>
+          <div class="ai-rec-img-placeholder">👕</div>
+          <div class="ai-rec-body">
+            <div class="ai-match">✦ 88% match</div>
+            <div class="ai-rec-name">Oversized Linen Shirt</div>
+            <div class="ai-rec-brand">H&M · Men</div>
+            <div class="ai-rec-price">₹1,299</div>
+            <div class="ai-rec-why">Matches your casual, minimal style preferences</div>
+            <div style="margin-top:6px"><span class="return-risk low">✓ Low Return Risk</span></div>
+          </div>
+        </div>
+        <div class="ai-rec-card" onclick="openProduct(3)">
+          <button class="wishlist-btn" onclick="toggleWishlist(event,this)">🤍</button>
+          <div class="ai-rec-img-placeholder">👜</div>
+          <div class="ai-rec-body">
+            <div class="ai-match">✦ 87% match</div>
+            <div class="ai-rec-name">Mini Crossbody Bag</div>
+            <div class="ai-rec-brand">Mango · Accessories</div>
+            <div class="ai-rec-price">₹3,799</div>
+            <div class="ai-rec-why">Completes 3 outfits already in your wardrobe</div>
+            <div style="margin-top:6px"><span class="return-risk low">✓ Low Return Risk</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRENDING -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">🔥 Trending Now</div>
+        <span class="section-link">See all</span>
+      </div>
+      <div class="products-row">
+        <div class="product-card" onclick="openProduct(4)">
+          <div class="product-card-img">
+            <span>👖</span>
+            <button class="wishlist-btn" style="position:absolute;top:6px;right:6px" onclick="toggleWishlist(event,this)">🤍</button>
+          </div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Levi's</div>
+            <div class="product-card-name">512 Slim Tapered Jeans</div>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
+              <span class="product-card-price">₹4,299</span>
+              <span class="product-card-og">₹5,999</span>
+            </div>
+            <div class="product-discount">28% off</div>
+            <div class="rating-row"><span class="rating-stars">★★★★★</span><span class="rating-count">(2.1k)</span></div>
+          </div>
+        </div>
+        <div class="product-card" onclick="openProduct(5)">
+          <div class="product-card-img">
+            <span>🧥</span>
+            <button class="wishlist-btn" style="position:absolute;top:6px;right:6px" onclick="toggleWishlist(event,this)">🤍</button>
+          </div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Adidas</div>
+            <div class="product-card-name">Essentials Hoodie</div>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
+              <span class="product-card-price">₹3,499</span>
+              <span class="product-card-og">₹4,499</span>
+            </div>
+            <div class="product-discount">22% off</div>
+            <div class="rating-row"><span class="rating-stars">★★★★</span><span class="rating-count">(874)</span></div>
+          </div>
+        </div>
+        <div class="product-card" onclick="openProduct(6)">
+          <div class="product-card-img">
+            <span>👒</span>
+            <button class="wishlist-btn" style="position:absolute;top:6px;right:6px" onclick="toggleWishlist(event,this)">🤍</button>
+          </div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Aldo</div>
+            <div class="product-card-name">Structured Bucket Hat</div>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
+              <span class="product-card-price">₹899</span>
+            </div>
+            <div class="rating-row"><span class="rating-stars">★★★★</span><span class="rating-count">(312)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECENTLY VIEWED -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Recently Viewed</div>
+        <span class="section-link">Clear</span>
+      </div>
+      <div class="products-row">
+        <div class="product-card" onclick="openProduct(7)">
+          <div class="product-card-img"><span>👠</span></div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Steve Madden</div>
+            <div class="product-card-name">Block Heel Sandals</div>
+            <div style="margin-top:4px"><span class="product-card-price">₹3,299</span></div>
+          </div>
+        </div>
+        <div class="product-card" onclick="openProduct(8)">
+          <div class="product-card-img"><span>🩳</span></div>
+          <div class="product-card-body">
+            <div class="product-card-brand">H&M</div>
+            <div class="product-card-name">Linen Shorts</div>
+            <div style="margin-top:4px"><span class="product-card-price">₹799</span></div>
+          </div>
+        </div>
+        <div class="product-card" onclick="openProduct(9)">
+          <div class="product-card-img"><span>🧣</span></div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Gap</div>
+            <div class="product-card-name">Knit Scarf</div>
+            <div style="margin-top:4px"><span class="product-card-price">₹1,199</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FASHION COLLECTIONS -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Collections</div>
+        <span class="section-link">All</span>
+      </div>
+      <div class="collections-grid">
+        <div class="collection-card" onclick="showScreen('explore',document.querySelectorAll('.nav-item')[1])">
+          <div class="collection-bg">👗🌸✨</div>
+          <div class="collection-overlay"></div>
+          <div class="collection-label">
+            <div class="collection-label-title">Summer Edit</div>
+            <div class="collection-label-sub">127 pieces · AI curated</div>
+          </div>
+        </div>
+        <div class="collection-card">
+          <div class="collection-bg">💼</div>
+          <div class="collection-overlay"></div>
+          <div class="collection-label">
+            <div class="collection-label-title">Office Ready</div>
+            <div class="collection-label-sub">84 pieces</div>
+          </div>
+        </div>
+        <div class="collection-card">
+          <div class="collection-bg">🎉</div>
+          <div class="collection-overlay"></div>
+          <div class="collection-label">
+            <div class="collection-label-title">Party Season</div>
+            <div class="collection-label-sub">62 pieces</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI OUTFIT BUILDER -->
+    <div class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">✦ Build an Outfit</div>
+          <div class="section-sub">AI assembled complete looks</div>
+        </div>
+      </div>
+      <div class="outfit-builder">
+        <div class="outfit-title">✦ AI Outfit #1 · Summer Casual · ₹6,899</div>
+        <div class="outfit-grid">
+          <div class="outfit-piece" onclick="openProduct(0)">
+            <div class="outfit-piece-icon">👗</div>
+            <div class="outfit-piece-label">Top</div>
+            <div class="outfit-piece-name">Floral Wrap Dress</div>
+            <div class="outfit-piece-price">₹2,499</div>
+          </div>
+          <div class="outfit-piece" onclick="openProduct(4)">
+            <div class="outfit-piece-icon">👡</div>
+            <div class="outfit-piece-label">Footwear</div>
+            <div class="outfit-piece-name">Strappy Heels</div>
+            <div class="outfit-piece-price">₹1,999</div>
+          </div>
+          <div class="outfit-piece" onclick="openProduct(3)">
+            <div class="outfit-piece-icon">👜</div>
+            <div class="outfit-piece-label">Bag</div>
+            <div class="outfit-piece-name">Mini Crossbody</div>
+            <div class="outfit-piece-price">₹3,799</div>
+          </div>
+          <div class="outfit-piece" onclick="openProduct(6)">
+            <div class="outfit-piece-icon">🕶️</div>
+            <div class="outfit-piece-label">Accessory</div>
+            <div class="outfit-piece-name">Retro Sunglasses</div>
+            <div class="outfit-piece-price">₹602</div>
+          </div>
+        </div>
+        <button onclick="addOutfitToCart()" style="width:100%;margin-top:10px;height:40px;background:var(--black);color:#fff;border:none;border-radius:var(--radius-xl);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)">Add Complete Look to Cart</button>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ EXPLORE SCREEN ═══════════════ -->
+<div class="screen" id="screen-explore">
+  <div class="header">
+    <div class="header-logo">Explore</div>
+    <button class="header-icon" onclick="openAISearch()">✦</button>
+  </div>
+  <div style="overflow-y:auto;flex:1">
+    <div class="search-wrap">
+      <div class="search-box" onclick="openAISearch()" style="cursor:pointer">
+        <span class="search-icon">🔍</span>
+        <input readonly placeholder="Search by style, occasion, brand…" style="cursor:pointer">
+        <div class="search-actions">
+          <button class="search-btn">🎤</button>
+          <button class="search-btn">📷</button>
+        </div>
+      </div>
+    </div>
+    <!-- TREND CHIPS -->
+    <div class="trend-chip-row">
+      <button class="trend-chip active">🔥 All</button>
+      <button class="trend-chip">🎓 College</button>
+      <button class="trend-chip">💒 Wedding</button>
+      <button class="trend-chip">🏖️ Vacation</button>
+      <button class="trend-chip">🏋️ Fitness</button>
+      <button class="trend-chip">🎉 Party</button>
+    </div>
+
+    <!-- AI TREND INTELLIGENCE -->
+    <div class="section">
+      <div class="section-header">
+        <div>
+          <div class="section-title">✦ Trending This Week</div>
+          <div class="section-sub">Rising fast among users like you</div>
+        </div>
+      </div>
+      <div class="trend-item" onclick="openProduct(4)">
+        <div class="trend-rank top">1</div>
+        <div class="trend-item-img">👖</div>
+        <div class="trend-item-body">
+          <div class="trend-item-name">Wide-leg Trousers</div>
+          <div class="trend-item-meta">Levi's · 12,847 people interested</div>
+        </div>
+        <span class="trend-arrow up">↑ 34%</span>
+      </div>
+      <div class="trend-item" onclick="openProduct(5)">
+        <div class="trend-rank top">2</div>
+        <div class="trend-item-img">🧥</div>
+        <div class="trend-item-body">
+          <div class="trend-item-name">Oversized Blazers</div>
+          <div class="trend-item-meta">Zara · 9,231 people interested</div>
+        </div>
+        <span class="trend-arrow up">↑ 28%</span>
+      </div>
+      <div class="trend-item" onclick="openProduct(1)">
+        <div class="trend-rank top">3</div>
+        <div class="trend-item-img">👟</div>
+        <div class="trend-item-body">
+          <div class="trend-item-name">Chunky Sneakers</div>
+          <div class="trend-item-meta">Nike · 8,104 people interested</div>
+        </div>
+        <span class="trend-arrow up">↑ 21%</span>
+      </div>
+      <div class="trend-item" onclick="openProduct(0)">
+        <div class="trend-rank">4</div>
+        <div class="trend-item-img">👗</div>
+        <div class="trend-item-body">
+          <div class="trend-item-name">Maxi Dresses</div>
+          <div class="trend-item-meta">H&M · 6,782 people interested</div>
+        </div>
+        <span class="trend-arrow up">↑ 18%</span>
+      </div>
+      <div class="trend-item">
+        <div class="trend-rank">5</div>
+        <div class="trend-item-img">🩱</div>
+        <div class="trend-item-body">
+          <div class="trend-item-name">Cargo Pants</div>
+          <div class="trend-item-meta">Gap · 5,341 people interested</div>
+        </div>
+        <span class="trend-arrow down">↓ 3%</span>
+      </div>
+    </div>
+
+    <!-- AI OCCASION SHOPPING -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">✦ Shop by Occasion</div>
+      </div>
+      <div class="products-row" style="flex-wrap:nowrap">
+        <div style="flex-shrink:0;width:120px;height:140px;border-radius:var(--radius-lg);background:#1a0533;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff">
+          <span style="font-size:36px">💒</span>
+          <span style="font-size:12px;font-weight:600">Wedding</span>
+        </div>
+        <div style="flex-shrink:0;width:120px;height:140px;border-radius:var(--radius-lg);background:#0c2340;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff">
+          <span style="font-size:36px">🎓</span>
+          <span style="font-size:12px;font-weight:600">College</span>
+        </div>
+        <div style="flex-shrink:0;width:120px;height:140px;border-radius:var(--radius-lg);background:#0f2a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff">
+          <span style="font-size:36px">✈️</span>
+          <span style="font-size:12px;font-weight:600">Travel</span>
+        </div>
+        <div style="flex-shrink:0;width:120px;height:140px;border-radius:var(--radius-lg);background:#2a1a00;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff">
+          <span style="font-size:36px">🎉</span>
+          <span style="font-size:12px;font-weight:600">Party</span>
+        </div>
+        <div style="flex-shrink:0;width:120px;height:140px;border-radius:var(--radius-lg);background:#1a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff">
+          <span style="font-size:36px">🏋️</span>
+          <span style="font-size:12px;font-weight:600">Fitness</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI BUDGET BUILDER -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">✦ AI Budget Builder</div>
+        <div class="section-sub">Get a complete outfit in your budget</div>
+      </div>
+      <div style="margin:0 16px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:16px">
+        <div style="font-size:13px;font-weight:500;margin-bottom:10px;color:var(--gray-600)">Set your budget</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <button onclick="setBudget(this,'₹2,000')" class="cat-pill">₹2,000</button>
+          <button onclick="setBudget(this,'₹5,000')" class="cat-pill active">₹5,000</button>
+          <button onclick="setBudget(this,'₹10,000')" class="cat-pill">₹10,000</button>
+          <button onclick="setBudget(this,'₹20,000')" class="cat-pill">₹20,000</button>
+        </div>
+        <button onclick="buildBudgetOutfit()" style="width:100%;height:40px;background:var(--black);color:#fff;border:none;border-radius:var(--radius-xl);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)">✦ Build My Outfit</button>
+      </div>
+    </div>
+
+    <!-- AI STYLIST CHAT -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">✦ AI Personal Stylist</div>
+      </div>
+      <div style="margin:0 16px 8px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:14px">
+        <div class="chat-ai-header">
+          <div class="chat-ai-dot">✦</div>
+          <div class="chat-ai-name">Aria · AI Stylist</div>
+          <span class="badge badge-green" style="font-size:9px">● Online</span>
+        </div>
+        <div style="font-size:13px;color:var(--gray-600);line-height:1.5;margin-bottom:12px">Hi! I'm Aria, your personal stylist. Tell me what you need and I'll curate the perfect outfits for you.</div>
+        <button onclick="showScreen('stylist',null)" style="width:100%;height:40px;border:1.5px solid var(--accent2);background:#f0ebff;color:var(--accent2);border-radius:var(--radius-xl);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)">Chat with Aria →</button>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TRY-ON SCREEN ═══════════════ -->
+<div class="screen" id="screen-tryon">
+  <div class="header">
+    <div class="header-logo">Virtual Try-On</div>
+    <span class="badge badge-purple" style="font-size:10px">Beta</span>
+  </div>
+  <div style="overflow-y:auto;flex:1">
+    <div class="tryon-area" id="tryonArea" onclick="uploadPhoto()">
+      <div class="tryon-placeholder" id="tryonPlaceholder">
+        <div class="tryon-placeholder-icon">📷</div>
+        <div class="tryon-placeholder-text">Upload your photo</div>
+        <div class="tryon-placeholder-sub">Full-body photo works best</div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+          <button onclick="event.stopPropagation();simulateTryOn()" style="padding:8px 16px;border-radius:var(--radius-xl);background:var(--accent2);color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font)">📷 Take Photo</button>
+          <button onclick="event.stopPropagation();simulateTryOn()" style="padding:8px 16px;border-radius:var(--radius-xl);background:var(--white);color:var(--black);border:1.5px solid var(--gray-200);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font)">📁 Upload</button>
+        </div>
+      </div>
+      <div id="tryonResult" style="display:none;width:100%;height:100%;position:relative">
+        <div style="width:100%;height:100%;background:var(--gray-100);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;font-size:80px">
+          🧑
+          <div style="font-size:14px;color:var(--gray-600);font-weight:500">Your outfit preview</div>
+        </div>
+        <div style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:4px 10px;border-radius:var(--radius-sm)">✦ AI Rendered</div>
+      </div>
+    </div>
+
+    <div id="tryonProgressWrap" style="display:none" class="tryon-progress">
+      <span>✦</span>
+      <div>
+        <div style="font-weight:600;margin-bottom:2px">AI is applying outfit…</div>
+        <div class="tryon-progress-bar"><div class="tryon-progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="tryon-controls">
+      <button class="tryon-ctrl active" onclick="setTryonMode(this,'front')">👀 Front</button>
+      <button class="tryon-ctrl" onclick="setTryonMode(this,'side')">↔️ Side</button>
+      <button class="tryon-ctrl" onclick="setTryonMode(this,'compare')">⚖️ Compare</button>
+    </div>
+
+    <div style="padding:0 16px;margin-bottom:10px;font-size:13px;font-weight:600;color:var(--gray-600)">Select item to try</div>
+    <div class="tryon-item-grid">
+      <div class="tryon-item active" onclick="selectTryonItem(this,0)">👗</div>
+      <div class="tryon-item" onclick="selectTryonItem(this,1)">👟</div>
+      <div class="tryon-item" onclick="selectTryonItem(this,2)">👕</div>
+      <div class="tryon-item" onclick="selectTryonItem(this,3)">👖</div>
+      <div class="tryon-item" onclick="selectTryonItem(this,4)">🧥</div>
+      <div class="tryon-item" onclick="selectTryonItem(this,5)">👠</div>
+    </div>
+
+    <div style="padding:12px 16px">
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <button onclick="saveLook()" style="flex:1;height:44px;background:var(--black);color:#fff;border:none;border-radius:var(--radius-xl);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)">Save Look</button>
+        <button onclick="addToCart()" style="flex:1;height:44px;border:1.5px solid var(--black);background:var(--white);color:var(--black);border-radius:var(--radius-xl);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)">Add to Cart</button>
+      </div>
+    </div>
+
+    <!-- SIZE REC -->
+    <div style="margin:0 16px 16px">
+      <div class="ai-widget">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">✦</div>
+          <div class="ai-widget-title">AI Size Recommendation</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:56px;height:56px;border-radius:50%;border:2.5px solid var(--accent2);display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0">
+            <div style="font-size:18px;font-weight:700;color:var(--accent2)">M</div>
+            <div style="font-size:8px;color:var(--accent2);font-weight:600">SIZE</div>
+          </div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">Recommended: Size M</div>
+            <div class="match-bar"><div class="match-bar-fill" style="width:92%"></div></div>
+            <div class="match-label"><span>Confidence</span><span>92%</span></div>
+            <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Based on your measurements · Reduces returns</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CART SCREEN ═══════════════ -->
+<div class="screen" id="screen-cart">
+  <div class="header">
+    <div class="header-logo">My Cart</div>
+    <span style="font-size:12px;color:var(--gray-400);margin-left:4px">3 items</span>
+  </div>
+  <div style="overflow-y:auto;flex:1">
+    <div class="cart-item">
+      <div class="cart-item-img">👗</div>
+      <div class="cart-item-body">
+        <div class="cart-item-brand">Zara</div>
+        <div class="cart-item-name">Floral Wrap Dress</div>
+        <div class="cart-item-meta">Size: M · Color: Coral</div>
+        <div class="qty-row">
+          <button class="qty-btn" onclick="changeQty(this,-1)">−</button>
+          <span class="qty-val">1</span>
+          <button class="qty-btn" onclick="changeQty(this,1)">+</button>
+          <span class="return-risk low" style="margin-left:8px">✓ Low Return Risk</span>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="cart-item-price">₹2,499</div>
+        <div class="cart-item-del" onclick="removeItem(this)">Remove</div>
+      </div>
+    </div>
+    <div class="cart-item">
+      <div class="cart-item-img">👟</div>
+      <div class="cart-item-body">
+        <div class="cart-item-brand">Nike</div>
+        <div class="cart-item-name">Air Zoom Pegasus</div>
+        <div class="cart-item-meta">Size: UK 7 · Color: White</div>
+        <div class="qty-row">
+          <button class="qty-btn" onclick="changeQty(this,-1)">−</button>
+          <span class="qty-val">1</span>
+          <button class="qty-btn" onclick="changeQty(this,1)">+</button>
+          <span class="return-risk low" style="margin-left:8px">✓ Low Risk</span>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="cart-item-price">₹8,999</div>
+        <div class="cart-item-del" onclick="removeItem(this)">Remove</div>
+      </div>
+    </div>
+    <div class="cart-item">
+      <div class="cart-item-img">👕</div>
+      <div class="cart-item-body">
+        <div class="cart-item-brand">H&M</div>
+        <div class="cart-item-name">Oversized Linen Shirt</div>
+        <div class="cart-item-meta">Size: L · Color: White</div>
+        <div class="qty-row">
+          <button class="qty-btn" onclick="changeQty(this,-1)">−</button>
+          <span class="qty-val">1</span>
+          <button class="qty-btn" onclick="changeQty(this,1)">+</button>
+          <span class="return-risk low" style="margin-left:8px">✓ Low Risk</span>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="cart-item-price">₹1,299</div>
+        <div class="cart-item-del" onclick="removeItem(this)">Remove</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Complete the Look -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">✦ Complete the Look</div>
+        <span class="section-link">See all</span>
+      </div>
+      <div class="products-row">
+        <div class="product-card" onclick="openProduct(3)">
+          <div class="product-card-img"><span>👜</span></div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Mango</div>
+            <div class="product-card-name">Mini Crossbody</div>
+            <div style="margin-top:4px"><span class="product-card-price">₹3,799</span></div>
+          </div>
+        </div>
+        <div class="product-card" onclick="openProduct(7)">
+          <div class="product-card-img"><span>🕶️</span></div>
+          <div class="product-card-body">
+            <div class="product-card-brand">Ray-Ban</div>
+            <div class="product-card-name">Round Sunglasses</div>
+            <div style="margin-top:4px"><span class="product-card-price">₹4,999</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cart-summary">
+      <!-- AI Confidence -->
+      <div class="cart-conf">
+        <div class="cart-conf-title">✦ AI Purchase Insights</div>
+        <div class="conf-row">
+          <span class="conf-label">Purchase Confidence</span>
+          <span class="conf-pill high">96% Confident</span>
+        </div>
+        <div class="conf-row">
+          <span class="conf-label">Return Risk</span>
+          <span class="conf-pill low-risk">Low Risk</span>
+        </div>
+        <div class="conf-row">
+          <span class="conf-label">Style Compatibility</span>
+          <span class="conf-pill high">91% Match</span>
+        </div>
+        <div class="conf-row">
+          <span class="conf-label">Estimated Satisfaction</span>
+          <span class="conf-pill high">4.8 / 5.0</span>
+        </div>
+      </div>
+
+      <div class="summary-row"><span>Subtotal</span><span>₹12,797</span></div>
+      <div class="summary-row"><span>Discount (15%)</span><span style="color:var(--green)">−₹1,920</span></div>
+      <div class="summary-row"><span>Delivery</span><span style="color:var(--green)">Free</span></div>
+      <div class="summary-row total"><span>Total</span><span>₹10,877</span></div>
+      <button class="checkout-btn" onclick="checkout()">Place Order · ₹10,877 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PROFILE SCREEN ═══════════════ -->
+<div class="screen" id="screen-profile">
+  <div class="header">
+    <div class="header-logo">My Profile</div>
+    <button class="header-icon">⚙️</button>
+  </div>
+  <div style="overflow-y:auto;flex:1">
+    <div class="profile-header">
+      <div class="profile-avatar">P</div>
+      <div class="profile-name">Priya Sharma</div>
+      <div class="profile-sub">Member since 2023 · IntelliCart Pro</div>
+      <div style="display:flex;gap:6px;justify-content:center;margin-top:10px">
+        <span class="badge badge-purple">✦ Style IQ: Advanced</span>
+        <span class="badge badge-green">✓ Verified</span>
+      </div>
+    </div>
+
+    <div class="ai-style-score">
+      <div class="style-ring">
+        <div class="style-ring-num">87</div>
+        <div class="style-ring-label">Style IQ</div>
+      </div>
+      <div class="style-info">
+        <div class="style-info-title">Your Style Profile</div>
+        <div class="style-info-sub">Minimal · Casual · Contemporary<br>Preferred: Neutrals, Earth tones<br>AI understands your taste deeply</div>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <div class="profile-stat">
+        <div class="profile-stat-num">47</div>
+        <div class="profile-stat-label">Orders</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-num">23</div>
+        <div class="profile-stat-label">Wishlist</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-num">8</div>
+        <div class="profile-stat-label">Saved Looks</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-num">2%</div>
+        <div class="profile-stat-label">Return Rate</div>
+      </div>
+    </div>
+
+    <!-- AI Wardrobe -->
+    <div style="margin:0 16px 16px">
+      <div class="ai-widget">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">👗</div>
+          <div class="ai-widget-title">✦ AI Wardrobe Assistant</div>
+        </div>
+        <div style="font-size:12px;color:var(--gray-600);line-height:1.5;margin-bottom:10px">
+          You have <strong>42 items</strong> in your digital wardrobe. AI has identified 18 complete outfit combinations.
+        </div>
+        <div style="font-size:12px;color:var(--accent2);background:#f0ebff;padding:8px 10px;border-radius:var(--radius-md)">
+          ✦ "This new shirt matches 5 items already in your wardrobe"
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-menu-item" onclick="showScreen('wishlist',null)">
+      <div class="profile-menu-icon">🤍</div>
+      <div class="profile-menu-title">My Wishlist</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-right:8px">23 items</div>
+      <div class="profile-menu-arrow">›</div>
+    </div>
+    <div class="profile-menu-item" onclick="showScreen('stylist',null)">
+      <div class="profile-menu-icon">✦</div>
+      <div class="profile-menu-title">AI Personal Stylist</div>
+      <span class="badge badge-purple" style="font-size:9px;margin-right:8px">Chat</span>
+      <div class="profile-menu-arrow">›</div>
+    </div>
+    <div class="profile-menu-item">
+      <div class="profile-menu-icon">📦</div>
+      <div class="profile-menu-title">My Orders</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-right:8px">47 orders</div>
+      <div class="profile-menu-arrow">›</div>
+    </div>
+    <div class="profile-menu-item">
+      <div class="profile-menu-icon">📏</div>
+      <div class="profile-menu-title">Size Profile</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-right:8px">Updated</div>
+      <div class="profile-menu-arrow">›</div>
+    </div>
+    <div class="profile-menu-item">
+      <div class="profile-menu-icon">💳</div>
+      <div class="profile-menu-title">Payment Methods</div>
+      <div class="profile-menu-arrow">›</div>
+    </div>
+    <div class="profile-menu-item">
+      <div class="profile-menu-icon">📍</div>
+      <div class="profile-menu-title">Addresses</div>
+      <div class="profile-menu-arrow">›</div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PRODUCT DETAIL SCREEN ═══════════════ -->
+<div class="screen" id="screen-product" style="padding-bottom:80px">
+  <div style="overflow-y:auto;flex:1">
+    <div class="pd-gallery" id="pdGallery">
+      <div class="pd-gallery-img" id="pdImg">👗</div>
+      <div class="pd-gallery-thumbs">
+        <div class="pd-thumb active"></div>
+        <div class="pd-thumb"></div>
+        <div class="pd-thumb"></div>
+        <div class="pd-thumb"></div>
+      </div>
+      <button class="pd-back" onclick="goBack()">←</button>
+      <button class="pd-share">⬆️</button>
+      <button class="pd-wish" id="pdWish" onclick="togglePDWishlist()">🤍</button>
+    </div>
+    <div class="pd-content">
+      <div class="pd-brand" id="pdBrand">Zara</div>
+      <div class="pd-name" id="pdName">Floral Wrap Dress</div>
+      <div class="pd-price-row">
+        <span class="pd-price" id="pdPrice">₹2,499</span>
+        <span class="pd-og-price" id="pdOg">₹3,999</span>
+        <span class="pd-discount" id="pdDiscount">38% off</span>
+      </div>
+      <div class="pd-rating-row">
+        <span class="pd-stars">★★★★★</span>
+        <span class="pd-rating-num">4.6</span>
+        <span class="pd-reviews">· 1,284 reviews</span>
+        <span class="pd-tag" style="margin-left:auto">Women</span>
+      </div>
+
+      <div class="tag-row">
+        <span class="badge badge-green">✓ Low Return Risk</span>
+        <span class="badge badge-purple">✦ AI Recommended</span>
+        <span class="badge badge-amber">Free Delivery</span>
+      </div>
+
+      <!-- COLOR SELECT -->
+      <div style="margin-bottom:16px">
+        <div class="pd-section-title">Color</div>
+        <div class="color-row">
+          <div class="color-swatch active" style="background:#e76f51" onclick="selectColor(this)" title="Coral"></div>
+          <div class="color-swatch" style="background:#264653" onclick="selectColor(this)" title="Teal"></div>
+          <div class="color-swatch" style="background:#f4a261" onclick="selectColor(this)" title="Sand"></div>
+          <div class="color-swatch" style="background:#1a1a1a" onclick="selectColor(this)" title="Black"></div>
+          <div class="color-swatch" style="background:#e9c46a" onclick="selectColor(this)" title="Gold"></div>
+        </div>
+      </div>
+
+      <!-- SIZE SELECT -->
+      <div class="ai-widget" style="margin-bottom:12px">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">📏</div>
+          <div class="ai-widget-title">Size</div>
+          <span class="ai-widget-sub" style="color:var(--accent2);font-size:11px;cursor:pointer">Size Guide</span>
+        </div>
+        <div class="size-grid">
+          <button class="size-btn oos">XS</button>
+          <button class="size-btn">S</button>
+          <button class="size-btn recommended active" id="recSize">M</button>
+          <button class="size-btn" onclick="selectSize(this)">L</button>
+          <button class="size-btn" onclick="selectSize(this)">XL</button>
+        </div>
+        <div class="size-rec-label">✦ AI recommends M for you · 92% confidence</div>
+      </div>
+
+      <!-- VIRTUAL TRY-ON MINI -->
+      <div class="ai-widget" style="margin-bottom:12px;border-color:var(--accent2);background:#f8f5ff;cursor:pointer" onclick="showScreen('tryon',document.querySelectorAll('.nav-item')[2])">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">👁️</div>
+          <div class="ai-widget-title">Virtual Try-On</div>
+          <span class="ai-widget-sub" style="color:var(--accent2)">Try it →</span>
+        </div>
+        <div style="font-size:12px;color:var(--gray-600)">See how this looks on you before buying. Upload your photo or use camera.</div>
+      </div>
+
+      <!-- AI STYLE MATCH -->
+      <div class="ai-widget" style="margin-bottom:12px">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">✦</div>
+          <div class="ai-widget-title">Style Match</div>
+          <span class="ai-widget-sub">94%</span>
+        </div>
+        <div class="match-bar"><div class="match-bar-fill" style="width:94%"></div></div>
+        <div class="match-label"><span>Based on your style profile</span><span style="color:var(--accent2);font-weight:600">Excellent</span></div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:6px;line-height:1.4">Matches your browsing history, purchases, and stated preference for minimal, floral styles.</div>
+      </div>
+
+      <!-- AI REVIEW SUMMARY -->
+      <div class="ai-widget" style="margin-bottom:12px">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">💬</div>
+          <div class="ai-widget-title">Review Summary <span class="ai-badge">AI</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--gray-400);margin-bottom:8px">From 1,284 reviews</div>
+        <div style="margin-bottom:6px;font-size:12px;font-weight:600;color:var(--gray-600)">People love</div>
+        <div class="review-row"><span class="review-icon">✓</span><span class="review-text">Great Fit · 89% mention</span></div>
+        <div class="review-row"><span class="review-icon">✓</span><span class="review-text">Comfortable fabric · 82% mention</span></div>
+        <div class="review-row"><span class="review-icon">✓</span><span class="review-text">True to size · 77% mention</span></div>
+        <div style="margin-top:8px;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--gray-600)">Common concerns</div>
+        <div class="review-row"><span class="review-icon review-neg">✗</span><span class="review-text review-neg">Slightly wrinkles · 23% mention</span></div>
+      </div>
+
+      <!-- AI ALTERNATIVES -->
+      <div class="ai-widget" style="margin-bottom:12px">
+        <div class="ai-widget-header">
+          <div class="ai-widget-icon">🔄</div>
+          <div class="ai-widget-title">AI Alternatives</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px;background:var(--white);border-radius:var(--radius-md);border:1px solid var(--gray-200);cursor:pointer">
+            <span style="font-size:24px">👗</span>
+            <div style="flex:1"><div style="font-size:12px;font-weight:600">Budget Option</div><div style="font-size:11px;color:var(--gray-400)">H&M Wrap Dress</div></div>
+            <div style="font-size:13px;font-weight:700;color:var(--green)">₹1,199</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px;background:var(--white);border-radius:var(--radius-md);border:1px solid var(--gray-200);cursor:pointer">
+            <span style="font-size:24px">👗</span>
+            <div style="flex:1"><div style="font-size:12px;font-weight:600">Premium Option</div><div style="font-size:11px;color:var(--gray-400)">Mango Floral Midi</div></div>
+            <div style="font-size:13px;font-weight:700">₹4,999</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OUTFIT BUILDER -->
+      <div class="outfit-builder" style="margin:0 0 16px">
+        <div class="outfit-title">✦ Complete This Look</div>
+        <div class="outfit-grid">
+          <div class="outfit-piece" onclick="openProduct(7)">
+            <div class="outfit-piece-icon">👡</div>
+            <div class="outfit-piece-label">Shoes</div>
+            <div class="outfit-piece-name">Block Heel Sandals</div>
+            <div class="outfit-piece-price">₹3,299</div>
+          </div>
+          <div class="outfit-piece" onclick="openProduct(3)">
+            <div class="outfit-piece-icon">👜</div>
+            <div class="outfit-piece-label">Bag</div>
+            <div class="outfit-piece-name">Mini Crossbody</div>
+            <div class="outfit-piece-price">₹3,799</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MORE LIKE THIS -->
+      <div style="margin-bottom:16px">
+        <div class="pd-section-title">More like this</div>
+        <div style="display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px">
+          <div class="product-card" onclick="openProduct(5)" style="width:130px">
+            <div class="product-card-img" style="height:130px"><span>🧥</span></div>
+            <div class="product-card-body">
+              <div class="product-card-brand">Adidas</div>
+              <div class="product-card-name">Hoodie</div>
+              <div style="margin-top:4px"><span class="product-card-price">₹3,499</span></div>
+            </div>
+          </div>
+          <div class="product-card" onclick="openProduct(8)" style="width:130px">
+            <div class="product-card-img" style="height:130px"><span>🩳</span></div>
+            <div class="product-card-body">
+              <div class="product-card-brand">H&M</div>
+              <div class="product-card-name">Linen Shorts</div>
+              <div style="margin-top:4px"><span class="product-card-price">₹799</span></div>
+            </div>
+          </div>
+          <div class="product-card" onclick="openProduct(4)" style="width:130px">
+            <div class="product-card-img" style="height:130px"><span>👖</span></div>
+            <div class="product-card-body">
+              <div class="product-card-brand">Levi's</div>
+              <div class="product-card-name">512 Jeans</div>
+              <div style="margin-top:4px"><span class="product-card-price">₹4,299</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pd-footer">
+    <button class="wishlist-circle" id="pdWishCircle" onclick="togglePDWishlist()">🤍</button>
+    <button class="try-on-btn" onclick="showScreen('tryon',document.querySelectorAll('.nav-item')[2])" title="Virtual Try-On">👁️</button>
+    <button class="add-cart-btn" id="addCartBtn" onclick="addToCart()">🛍️ Add to Cart</button>
+  </div>
+</div>
+
+<!-- ═══════════════ WISHLIST SCREEN ═══════════════ -->
+<div class="screen" id="screen-wishlist">
+  <div class="header">
+    <button class="header-icon" onclick="goBack()">←</button>
+    <div class="header-logo" style="font-size:16px">My Wishlist</div>
+    <span style="font-size:12px;color:var(--gray-400)">23 items</span>
+  </div>
+  <div style="overflow-y:auto;flex:1">
+    <div class="wishlist-grid">
+      <div class="wishlist-card" onclick="openProduct(0)">
+        <div class="wishlist-card-img"><span>👗</span><button class="wishlist-btn active" style="position:absolute;top:6px;right:6px" onclick="event.stopPropagation();toggleWishlist(event,this)">❤️</button></div>
+        <div class="wishlist-card-body">
+          <div class="wishlist-card-brand">Zara</div>
+          <div class="wishlist-card-name">Floral Wrap Dress</div>
+          <div class="wishlist-card-price">₹2,499</div>
+          <span class="return-risk low" style="margin-top:4px">✓ Low Risk</span>
+        </div>
+      </div>
+      <div class="wishlist-card" onclick="openProduct(1)">
+        <div class="wishlist-card-img"><span>👟</span><button class="wishlist-btn active" style="position:absolute;top:6px;right:6px" onclick="event.stopPropagation();toggleWishlist(event,this)">❤️</button></div>
+        <div class="wishlist-card-body">
+          <div class="wishlist-card-brand">Nike</div>
+          <div class="wishlist-card-name">Air Zoom Pegasus</div>
+          <div class="wishlist-card-price">₹8,999</div>
+          <span class="return-risk low" style="margin-top:4px">✓ Low Risk</span>
+        </div>
+      </div>
+      <div class="wishlist-card" onclick="openProduct(3)">
+        <div class="wishlist-card-img"><span>👜</span><button class="wishlist-btn active" style="position:absolute;top:6px;right:6px" onclick="event.stopPropagation();toggleWishlist(event,this)">❤️</button></div>
+        <div class="wishlist-card-body">
+          <div class="wishlist-card-brand">Mango</div>
+          <div class="wishlist-card-name">Mini Crossbody Bag</div>
+          <div class="wishlist-card-price">₹3,799</div>
+          <span class="return-risk medium" style="margin-top:4px">⚠ Medium Risk</span>
+        </div>
+      </div>
+      <div class="wishlist-card" onclick="openProduct(4)">
+        <div class="wishlist-card-img"><span>👖</span><button class="wishlist-btn active" style="position:absolute;top:6px;right:6px" onclick="event.stopPropagation();toggleWishlist(event,this)">❤️</button></div>
+        <div class="wishlist-card-body">
+          <div class="wishlist-card-brand">Levi's</div>
+          <div class="wishlist-card-name">512 Slim Jeans</div>
+          <div class="wishlist-card-price">₹4,299</div>
+          <span class="return-risk low" style="margin-top:4px">✓ Low Risk</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ AI STYLIST CHAT ═══════════════ -->
+<div class="screen" id="screen-stylist" style="padding-bottom:0">
+  <div class="header">
+    <button class="header-icon" onclick="goBack()">←</button>
+    <div style="flex:1;display:flex;align-items:center;gap:8px">
+      <div style="width:32px;height:32px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff">✦</div>
+      <div>
+        <div style="font-size:14px;font-weight:600;line-height:1">Aria</div>
+        <div style="font-size:11px;color:var(--green)">● Online · AI Stylist</div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-quick">
+    <button class="chat-quick-pill" onclick="sendChat(this.textContent)">👗 Wedding outfit</button>
+    <button class="chat-quick-pill" onclick="sendChat(this.textContent)">💼 Office wear</button>
+    <button class="chat-quick-pill" onclick="sendChat(this.textContent)">🏖️ Beach look</button>
+    <button class="chat-quick-pill" onclick="sendChat(this.textContent)">🎓 College fits</button>
+    <button class="chat-quick-pill" onclick="sendChat(this.textContent)">💰 Under ₹3000</button>
+  </div>
+  <div class="chat-wrap" id="chatWrap">
+    <div>
+      <div class="chat-ai-header">
+        <div class="chat-ai-dot">✦</div>
+        <div class="chat-ai-name">Aria · AI Stylist</div>
+      </div>
+      <div class="chat-msg ai">Hi Priya! 👋 I'm Aria, your personal AI stylist. I know your style — minimal, casual, and contemporary with a love for earth tones. What are we dressing you for today?</div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chatInput" placeholder="Ask Aria anything…" onkeydown="if(event.key==='Enter')sendChat(this.value)">
+    <button class="chat-send" onclick="sendChat(document.getElementById('chatInput').value)">→</button>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+const products=[
+  {name:'Floral Wrap Dress',brand:'Zara',price:'₹2,499',og:'₹3,999',discount:'38% off',icon:'👗'},
+  {name:'Air Zoom Pegasus',brand:'Nike',price:'₹8,999',og:'₹11,999',discount:'25% off',icon:'👟'},
+  {name:'Oversized Linen Shirt',brand:'H&M',price:'₹1,299',og:'₹1,999',discount:'35% off',icon:'👕'},
+  {name:'Mini Crossbody Bag',brand:'Mango',price:'₹3,799',og:'',discount:'',icon:'👜'},
+  {name:'512 Slim Tapered Jeans',brand:"Levi's",price:'₹4,299',og:'₹5,999',discount:'28% off',icon:'👖'},
+  {name:'Essentials Hoodie',brand:'Adidas',price:'₹3,499',og:'₹4,499',discount:'22% off',icon:'🧥'},
+  {name:'Structured Bucket Hat',brand:'Aldo',price:'₹899',og:'',discount:'',icon:'👒'},
+  {name:'Block Heel Sandals',brand:'Steve Madden',price:'₹3,299',og:'',discount:'',icon:'👠'},
+  {name:'Linen Shorts',brand:'H&M',price:'₹799',og:'₹999',discount:'20% off',icon:'🩳'},
+  {name:'Knit Scarf',brand:'Gap',price:'₹1,199',og:'',discount:'',icon:'🧣'}
+];
+let prevScreen='home';
+let chatHistory=['init'];
+
+function showScreen(id,navEl){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById('screen-'+id);
+  if(s)s.classList.add('active');
+  if(navEl){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    navEl.classList.add('active');
+  }
+  window.scrollTo(0,0);
+}
+
+function openProduct(idx){
+  prevScreen=document.querySelector('.screen.active').id.replace('screen-','');
+  const p=products[idx];
+  document.getElementById('pdImg').textContent=p.icon;
+  document.getElementById('pdBrand').textContent=p.brand;
+  document.getElementById('pdName').textContent=p.name;
+  document.getElementById('pdPrice').textContent=p.price;
+  document.getElementById('pdOg').textContent=p.og;
+  document.getElementById('pdDiscount').textContent=p.discount;
+  document.getElementById('pdWish').textContent='🤍';
+  document.getElementById('pdWishCircle').textContent='🤍';
+  document.getElementById('pdWishCircle').classList.remove('active');
+  document.getElementById('addCartBtn').textContent='🛍️ Add to Cart';
+  document.getElementById('addCartBtn').classList.remove('adding');
+  showScreen('product',null);
+  document.querySelector('.nav-item.active')?.classList.remove('active');
+}
+
+function goBack(){
+  showScreen(prevScreen||'home',null);
+  const navMap={home:0,explore:1,tryon:2,cart:3,profile:4};
+  const idx=navMap[prevScreen||'home'];
+  if(idx!==undefined){document.querySelectorAll('.nav-item')[idx]?.classList.add('active')}
+}
+
+function toggleWishlist(e,btn){
+  e.stopPropagation();
+  const active=btn.classList.toggle('active');
+  btn.textContent=active?'❤️':'🤍';
+  showToast(active?'Added to Wishlist ❤️':'Removed from Wishlist');
+}
+
+function togglePDWishlist(){
+  const w=document.getElementById('pdWish');
+  const wc=document.getElementById('pdWishCircle');
+  const active=wc.classList.toggle('active');
+  w.textContent=active?'❤️':'🤍';
+  wc.textContent=active?'❤️':'🤍';
+  showToast(active?'Added to Wishlist ❤️':'Removed from Wishlist');
+}
+
+function addToCart(){
+  const btn=document.getElementById('addCartBtn');
+  btn.textContent='✓ Added!';
+  btn.classList.add('adding');
+  showToast('Added to Cart 🛍️');
+  setTimeout(()=>{btn.textContent='🛍️ Add to Cart';btn.classList.remove('adding')},2000);
+}
+
+function addOutfitToCart(){showToast('Complete look added to Cart 🛍️ (4 items)');}
+function saveLook(){showToast('Look saved! 💾');}
+
+function selectSize(btn){
+  document.querySelectorAll('.size-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function selectColor(swatch){
+  document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('active'));
+  swatch.classList.add('active');
+}
+
+function setCat(btn){
+  document.querySelectorAll('.cat-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function changeQty(btn,dir){
+  const row=btn.parentElement;
+  const val=row.querySelector('.qty-val');
+  let n=parseInt(val.textContent)+dir;
+  if(n<1)n=1;
+  val.textContent=n;
+}
+
+function removeItem(btn){
+  const item=btn.closest('.cart-item');
+  item.style.opacity='0';
+  item.style.transform='translateX(-20px)';
+  item.style.transition='all .3s';
+  setTimeout(()=>item.remove(),300);
+  showToast('Item removed');
+}
+
+function checkout(){showToast('Order placed successfully! 🎉');}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function openAISearch(){
+  document.getElementById('aiOverlay').classList.add('open');
+  document.getElementById('aiInput').focus();
+}
+
+function closeAISearch(){
+  document.getElementById('aiOverlay').classList.remove('open');
+  document.getElementById('aiInput').value='';
+  document.getElementById('aiResults').innerHTML='';
+  document.getElementById('aiState').style.display='block';
+}
+
+function startVoice(){
+  document.getElementById('aiStateText').textContent='Listening…';
+  document.getElementById('aiInput').placeholder='Speak now…';
+  setTimeout(()=>{
+    document.getElementById('aiStateText').textContent='Understanding your style intent…';
+    setTimeout(()=>{
+      document.getElementById('aiInput').value='Gym clothes for summer';
+      document.getElementById('aiStateText').textContent='Finding best matches…';
+      setTimeout(()=>runAISearch('Gym clothes for summer'),800);
+    },1200);
+  },1500);
+}
+
+function runAISearch(q){
+  if(!q||!q.trim())return;
+  const state=document.getElementById('aiState');
+  const stateText=document.getElementById('aiStateText');
+  const results=document.getElementById('aiResults');
+  stateText.textContent='Understanding your intent…';
+  setTimeout(()=>{stateText.textContent='Finding best matches…';},600);
+  setTimeout(()=>{
+    state.style.display='none';
+    results.innerHTML=`
+      <div style="font-size:12px;color:var(--gray-400);margin-bottom:10px">AI results for "${q}"</div>
+      <div class="ai-result-card"><strong>✦ 3 perfect matches found</strong>Based on your style profile and the intent behind your search, here are curated picks.</div>
+      ${[0,1,2].map(i=>`<div class="ai-rec-card" style="width:100%;margin-bottom:10px" onclick="closeAISearch();openProduct(${i})">
+        <div class="ai-flag">AI Pick</div>
+        <div style="display:flex;gap:12px;padding:10px">
+          <div style="width:60px;height:70px;background:var(--gray-100);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0">${products[i].icon}</div>
+          <div style="flex:1">
+            <div class="ai-match">✦ ${94-i*3}% match</div>
+            <div class="ai-rec-name">${products[i].name}</div>
+            <div class="ai-rec-brand">${products[i].brand}</div>
+            <div class="ai-rec-price">${products[i].price}</div>
+            <span class="return-risk low" style="margin-top:4px">✓ Low Return Risk</span>
+          </div>
+        </div>
+      </div>`).join('')}
+    `;
+  },1400);
+  document.getElementById('aiInput').value='';
+}
+
+function setBudget(btn,val){
+  btn.closest('div').querySelectorAll('.cat-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function buildBudgetOutfit(){showToast('✦ Building your outfit…');}
+
+function simulateTryOn(){
+  const prog=document.getElementById('tryonProgressWrap');
+  prog.style.display='flex';
+  setTimeout(()=>{
+    prog.style.display='none';
+    document.getElementById('tryonPlaceholder').style.display='none';
+    document.getElementById('tryonResult').style.display='block';
+    document.getElementById('tryonArea').style.borderStyle='solid';
+    showToast('✦ Outfit applied! ✨');
+  },2200);
+}
+
+function uploadPhoto(){simulateTryOn();}
+
+function selectTryonItem(el,idx){
+  document.querySelectorAll('.tryon-item').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  simulateTryOn();
+}
+
+function setTryonMode(btn,mode){
+  document.querySelectorAll('.tryon-ctrl').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+const chatResponses={
+  'wedding outfit':"For a wedding, I'd suggest a floral wrap dress in silk or chiffon paired with heeled sandals. Coral or dusty rose tones would complement your skin tone beautifully. I've found 8 perfect options in your budget. Want to see them?",
+  'office wear':"For office wear, I recommend structured trousers paired with a fitted blazer. Neutral colors — navy, grey, beige — work best. I found a 5-piece capsule office wardrobe that would work perfectly for you.",
+  'beach look':"Beach-ready! Light linen shorts, a flowy blouse, and strappy sandals. I'd add a straw hat and sunglasses to complete the look. I can find similar items to what you already own.",
+  'college fits':"College fashion right now is all about oversized fits, cargo pants, and chunky sneakers. I found 12 trending pieces under ₹3,000 that match your aesthetic perfectly.",
+  'under ₹3000':"I can build you a complete trendy outfit under ₹3,000! I've found a floral dress (₹999), sandals (₹1,499), and a tote bag (₹499) that work beautifully together."
+};
+
+function sendChat(msg){
+  if(!msg||!msg.trim())return;
+  const wrap=document.getElementById('chatWrap');
+  const input=document.getElementById('chatInput');
+  wrap.innerHTML+=`<div style="display:flex;justify-content:flex-end"><div class="chat-msg user">${msg}</div></div>`;
+  input.value='';
+  const typing=document.createElement('div');
+  typing.innerHTML=`<div class="chat-ai-header"><div class="chat-ai-dot">✦</div><div class="chat-ai-name">Aria</div></div><div class="chat-msg ai"><div class="chat-typing"><span></span><span></span><span></span></div></div>`;
+  wrap.appendChild(typing);
+  wrap.scrollTop=wrap.scrollHeight;
+  const key=Object.keys(chatResponses).find(k=>msg.toLowerCase().includes(k));
+  const reply=key?chatResponses[key]:"Great question! Let me analyze your style profile and curate the perfect options for you. Give me a moment… ✦";
+  setTimeout(()=>{
+    typing.remove();
+    wrap.innerHTML+=`<div><div class="chat-ai-header"><div class="chat-ai-dot">✦</div><div class="chat-ai-name">Aria · AI Stylist</div></div><div class="chat-msg ai">${reply}</div></div>`;
+    wrap.scrollTop=wrap.scrollHeight;
+  },1600);
+}
+</script>
+</body>
+</html>
